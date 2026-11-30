@@ -1,23 +1,26 @@
 package auth
 
 import (
+	"crypto/sha256"
 	"encoding/json"
+	"fmt"
 	"os"
 	"path"
 	"time"
 )
 
-const (
-	tokenFileName = "token-311bbd6d-9ed6-40e7-9888-c49e51b9d12f.json"
-)
+// tokenFile returns a cache file per Vault address, so switching environments never reuses another environment's token.
+func tokenFile(addr string) string {
+	return path.Join(os.TempDir(), fmt.Sprintf("token-%x.json", sha256.Sum256([]byte(addr))))
+}
 
 var currentCacheFileSystem cacheFileSystem
 
-func newCache(disabled bool) localCache {
+func newCache(disabled bool, addr string) localCache {
 	if disabled {
 		return &noopCache{}
 	}
-	return &localCacheImpl{}
+	return &localCacheImpl{addr: addr}
 }
 
 type localCache interface {
@@ -26,6 +29,7 @@ type localCache interface {
 }
 
 type localCacheImpl struct {
+	addr string
 }
 
 func (l *localCacheImpl) get() (AuthenticationResponse, bool) {
@@ -37,7 +41,7 @@ func (l *localCacheImpl) get() (AuthenticationResponse, bool) {
 }
 
 func (l *localCacheImpl) getCore(fs cacheFileSystem) (AuthenticationResponse, bool) {
-	f := path.Join(os.TempDir(), tokenFileName)
+	f := tokenFile(l.addr)
 	if !fs.exists(f) {
 		return nil, false
 	}
@@ -81,7 +85,7 @@ func (l *localCacheImpl) saveCore(response AuthenticationResponse, fs cacheFileS
 		return "", err
 	}
 
-	p := path.Join(os.TempDir(), tokenFileName)
+	p := tokenFile(l.addr)
 
 	if err = fs.store(p, b); err != nil {
 		return "", err
