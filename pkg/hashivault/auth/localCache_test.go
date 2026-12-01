@@ -2,23 +2,23 @@ package auth
 
 import (
 	"encoding/json"
-	"os"
-	"path"
 	"testing"
 	"time"
 )
+
+const testAddr = "https://vault.dev.example.com"
 
 func Test_localCacheImpl_get_noCachedFile(t *testing.T) {
 	fs := &mockFileSystem{e: false}
 	currentCacheFileSystem = fs
 
-	cache := newCache(false)
+	cache := newCache(false, testAddr)
 	_, ok := cache.get()
 	if ok {
 		t.Error("expected no cached file")
 	}
 
-	expectedFile := path.Join(os.TempDir(), tokenFileName)
+	expectedFile := tokenFile(testAddr)
 	if fs.file != expectedFile {
 		t.Errorf("unexpected exists file, got %s", fs.file)
 	}
@@ -32,7 +32,7 @@ func Test_localCacheImpl_get_cachedFile(t *testing.T) {
 	fs := &mockFileSystem{e: true, cached: cachedResponse}
 	currentCacheFileSystem = fs
 
-	cache := newCache(false)
+	cache := newCache(false, testAddr)
 	response, ok := cache.get()
 	if !ok {
 		t.Error("expected ok")
@@ -42,7 +42,7 @@ func Test_localCacheImpl_get_cachedFile(t *testing.T) {
 		t.Errorf("unexpected token, got %s", response.ClientToken())
 	}
 
-	expectedFile := path.Join(os.TempDir(), tokenFileName)
+	expectedFile := tokenFile(testAddr)
 	if fs.file != expectedFile {
 		t.Errorf("unexpected exists file, got %s", fs.file)
 	}
@@ -56,7 +56,7 @@ func Test_localCacheImpl_get_staleCachedFile(t *testing.T) {
 	fs := &mockFileSystem{e: true, cached: cachedResponse}
 	currentCacheFileSystem = fs
 
-	cache := newCache(false)
+	cache := newCache(false, testAddr)
 	_, ok := cache.get()
 	if ok {
 		t.Error("expected not ok")
@@ -67,7 +67,7 @@ func Test_localCacheImpl_get_save(t *testing.T) {
 	fs := &mockFileSystem{}
 	currentCacheFileSystem = fs
 
-	cache := newCache(false)
+	cache := newCache(false, testAddr)
 
 	response := cachedAuthenticationResponse{
 		ValidUntil: time.Now().UTC().Add(time.Hour * -1),
@@ -79,7 +79,7 @@ func Test_localCacheImpl_get_save(t *testing.T) {
 		t.Errorf("unexpected error, got %s", err)
 	}
 
-	expectedFile := path.Join(os.TempDir(), tokenFileName)
+	expectedFile := tokenFile(testAddr)
 	if file != expectedFile {
 		t.Errorf("unexpected exists file, got %s", fs.file)
 	}
@@ -89,8 +89,23 @@ func Test_localCacheImpl_get_save(t *testing.T) {
 	}
 }
 
+func Test_localCacheImpl_filePerAddress(t *testing.T) {
+	fs := &mockFileSystem{}
+	currentCacheFileSystem = fs
+
+	if _, err := newCache(false, "https://vault.dev.example.com").save(cachedAuthenticationResponse{}); err != nil {
+		t.Fatal(err)
+	}
+	devFile := fs.file
+
+	newCache(false, "https://vault.test.example.com").get()
+	if fs.file == devFile {
+		t.Errorf("expected different cache files per address, both got %s", devFile)
+	}
+}
+
 func Test_noopCache(t *testing.T) {
-	cache := newCache(true)
+	cache := newCache(true, testAddr)
 	_, ok := cache.get()
 	if ok {
 		t.Error("expected no cached file")
