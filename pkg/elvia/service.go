@@ -17,7 +17,6 @@ import (
 	"github.com/gin-gonic/gin"
 	"go.opentelemetry.io/contrib/bridges/otelslog"
 	"go.opentelemetry.io/otel"
-	"go.opentelemetry.io/otel/log/global"
 	"go.opentelemetry.io/otel/sdk/log"
 	"go.opentelemetry.io/otel/sdk/metric"
 	"go.opentelemetry.io/otel/sdk/resource"
@@ -77,7 +76,7 @@ func NewService(ctx context.Context, systemName, serviceName string, opts ...Ser
 		}
 		if loggerProvider != nil {
 			shutdownFuncs = append(shutdownFuncs, loggerProvider.Shutdown)
-			global.SetLoggerProvider(loggerProvider)
+			otel.SetLoggerProvider(loggerProvider)
 
 			logger = runtime.LoggerFanout(logger, otelslog.NewHandler(serviceName, otelslog.WithLoggerProvider(loggerProvider)))
 		}
