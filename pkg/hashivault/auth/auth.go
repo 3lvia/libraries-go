@@ -2,7 +2,7 @@
 // authentication methods:
 //  1. Kubernetes service accounts (option: WithK8s). This method is used for authenticating pods.
 //  2. OpenID Connect tokens. This method is used for authenticating people. When using this method, a local file cache
-//     is used to cache the authentication token. This is done to spare the developer from having to endure the login
+//     (one file per Vault address) is used to cache the authentication token. This is done to spare the developer from having to endure the login
 //     process every time the application is restarted. If the developer for some reason wishes to disable this cache,
 //     this can be done by setting the DisableLocalCache option to true.
 //  3. Vault tokens. This method is used for authenticating people.
@@ -62,7 +62,7 @@ func Authenticate(ctx context.Context, addr string, method Method, opts ...Optio
 		}
 		return authGitHub(spanCtx, addr, collector.gitHubToken, client)
 	case MethodOIDC:
-		return authOIDC(spanCtx, addr, newCache(collector.disableLocalCache))
+		return authOIDC(spanCtx, addr, newCache(collector.disableLocalCache, addr))
 	case MethodK8s:
 		if collector.k8sServicePath == "" || collector.k8sRole == "" {
 			err := errors.New("no k8s service path or role provided")
