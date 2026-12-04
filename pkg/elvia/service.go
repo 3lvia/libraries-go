@@ -21,7 +21,6 @@ import (
 	"go.opentelemetry.io/otel/sdk/metric"
 	"go.opentelemetry.io/otel/sdk/resource"
 	"go.opentelemetry.io/otel/sdk/trace"
-	semconv "go.opentelemetry.io/otel/semconv/v1.43.0"
 )
 
 type ShutdownFunc func(context.Context) error
@@ -47,10 +46,7 @@ func NewService(ctx context.Context, systemName, serviceName string, opts ...Ser
 
 	r, err := resource.Merge(
 		resource.Default(),
-		resource.NewWithAttributes(
-			semconv.SchemaURL,
-			cfg.otelAttributes...,
-		),
+		resource.NewSchemaless(cfg.otelAttributes...),
 	)
 	if err != nil {
 		return nil, err
