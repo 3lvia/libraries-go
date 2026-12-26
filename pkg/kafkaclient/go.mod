@@ -6,7 +6,7 @@ require (
 	github.com/3lvia/libraries-go/pkg/hashivault v0.6.0
 	github.com/3lvia/libraries-go/pkg/mschema v0.2.0
 	github.com/linkedin/goavro/v2 v2.15.0
-	github.com/twmb/franz-go v1.22.4
+	github.com/twmb/franz-go v1.22.5
 )
 
 require (
